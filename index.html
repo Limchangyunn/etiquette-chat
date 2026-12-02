@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>카카오톡 온라인 예절 연습방</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard & Noto Sans KR Fonts -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #e0eaf3 0%, #cfdfee 100%);
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* Custom subtle scrollbar for chat area */
+    .chat-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 9999px;
+    }
+
+    /* KakaoTalk bubble tails */
+    .bubble-left {
+      position: relative;
+      background-color: #FFFFFF;
+      border-radius: 14px;
+      border-top-left-radius: 4px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .bubble-right {
+      position: relative;
+      background-color: #FEE500;
+      border-radius: 14px;
+      border-top-right-radius: 4px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Typing indicator animation */
+    @keyframes bounceDot {
+      0%, 80%, 100% {
+        transform: translateY(0);
+        opacity: 0.4;
+      }
+      40% {
+        transform: translateY(-4px);
+        opacity: 1;
+      }
+    }
+    .typing-dot {
+      animation: bounceDot 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    .typing-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    /* Smooth message entrance */
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-[100dvh] w-full sm:p-4">
+
+  <!-- Main Mobile Frame Container -->
+  <div id="app-container" class="relative w-full max-w-[440px] h-[100dvh] sm:h-[92vh] sm:max-h-[840px] bg-[#B2C7D9] sm:rounded-[28px] sm:shadow-2xl flex flex-col overflow-hidden border-0 sm:border sm:border-white/50">
+
+    <!-- ==================== START SCREEN OVERLAY ==================== -->
+    <div id="start-screen" class="absolute inset-0 z-50 bg-[#FEE500] flex flex-col items-center justify-center p-6 text-center transition-opacity duration-300">
+      <div class="w-full max-w-[340px] bg-white rounded-3xl p-7 shadow-xl flex flex-col items-center">
+        <!-- Cute Kakao-style Speech Bubble Logo -->
+        <div class="w-16 h-16 rounded-2xl bg-[#FEE500] flex items-center justify-center mb-4 shadow-sm">
+          <svg class="w-9 h-9 text-[#3A1D1D]" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3C6.48 3 2 6.58 2 11c0 2.84 1.86 5.33 4.64 6.73l-.95 3.53c-.08.3.26.54.52.37l4.15-2.77c.53.09 1.08.14 1.64.14 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/>
+          </svg>
+        </div>
+
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-2">
+          초등 4학년 온라인 예절 수업
+        </span>
+        <h1 class="text-xl font-bold text-[#191919] mb-2 tracking-tight">
+          카카오톡 온라인 예절 연습방
+        </h1>
+        <p class="text-sm text-gray-600 leading-relaxed mb-6">
+          단짝 친구 <strong class="text-gray-800">민지</strong>와 카톡으로 대화해 보세요!<br />
+          민지가 예절에 어긋나는 말을 할 때,<br />
+          바르고 친절하게 대처하면 미션 성공! ✨
+        </p>
+
+        <div class="w-full text-left mb-4">
+          <label for="nickname-input" class="block text-xs font-semibold text-gray-500 mb-1.5 ml-1">
+            내 이름 또는 별명
+          </label>
+          <input
+            id="nickname-input"
+            type="text"
+            maxlength="12"
+            placeholder="예: 지민이, 멋진초4 (비워두면 '친구')"
+            class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#FEE500] focus:bg-white transition"
+          />
+        </div>
+
+        <button
+          id="start-btn"
+          class="w-full py-3.5 rounded-xl bg-[#FEE500] hover:bg-[#F5DC00] active:scale-[0.98] text-[#191919] font-bold text-base shadow-md transition flex items-center justify-center gap-2"
+        >
+          <span>대화 시작하기</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </div>
+      <p class="mt-5 text-xs text-[#3A1D1D]/70 font-medium">
+        로그인 없이 바로 시작할 수 있어요
+      </p>
+    </div>
+
+    <!-- ==================== CUSTOM RESTART CONFIRM MODAL ==================== -->
+    <div id="restart-modal" class="hidden absolute inset-0 z-40 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-6">
+      <div class="bg-white rounded-2xl p-6 w-full max-w-[300px] shadow-2xl text-center animate-pop">
+        <div class="text-3xl mb-2">🔄</div>
+        <h3 class="text-base font-bold text-gray-900 mb-1.5">처음부터 다시 할까요?</h3>
+        <p class="text-xs text-gray-500 mb-5 leading-relaxed">
+          지금까지 나눈 대화와 예절 미션 기록이 초기화됩니다.
+        </p>
+        <div class="flex gap-2">
+          <button id="cancel-restart-btn" class="flex-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold transition">
+            취소
+          </button>
+          <button id="confirm-restart-btn" class="flex-1 py-2.5 rounded-xl bg-[#FEE500] hover:bg-[#F5DC00] text-[#191919] text-sm font-bold transition">
+            다시 시작
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TOP HEADER BAR ==================== -->
+    <header class="bg-[#A9BDCE]/95 backdrop-blur-sm px-4 py-3 flex items-center justify-between border-b border-black/5 shrink-0 z-10">
+      <div class="flex items-center gap-2.5">
+        <!-- Friend Mini Avatar -->
+        <div class="relative">
+          <div class="w-9 h-9 rounded-2xl bg-pink-100 border border-white flex items-center justify-center shadow-sm overflow-hidden">
+            <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none">
+              <circle cx="18" cy="18" r="18" fill="#FFE4E6"/>
+              <path d="M9 17C9 11.5 13 8 18 8C23 8 27 11.5 27 17V21C27 21 25 19 24 17C22 18.5 19 19 18 19C17 19 14 18.5 12 17C11 19 9 21 9 21V17Z" fill="#4A3728"/>
+              <circle cx="18" cy="19" r="7.5" fill="#FFDFC4"/>
+              <circle cx="15.2" cy="18.5" r="1.1" fill="#2D2D2D"/>
+              <circle cx="20.8" cy="18.5" r="1.1" fill="#2D2D2D"/>
+              <circle cx="13.5" cy="20.5" r="1.3" fill="#FDA4AF" opacity="0.7"/>
+              <circle cx="22.5" cy="20.5" r="1.3" fill="#FDA4AF" opacity="0.7"/>
+              <path d="M16 21.8C16.8 22.8 19.2 22.8 20 21.8" stroke="#2D2D2D" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#A9BDCE]"></span>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h2 class="text-[15px] font-bold text-[#191919] leading-tight">단짝 친구 민지</h2>
+          </div>
+          <p class="text-[11px] text-gray-700/80 font-medium">활동 중</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Mission Progress Pill -->
+        <div id="mission-pill" class="px-2.5 py-1 rounded-full bg-white/85 text-[#191919] text-xs font-bold shadow-sm flex items-center gap-1">
+          <span>⭐</span>
+          <span>예절 미션 <span id="mission-count">0</span> / <span id="mission-target">4</span></span>
+        </div>
+
+        <!-- Restart Button -->
+        <button
+          id="restart-btn"
+          title="처음부터 다시 하기"
+          class="px-2.5 py-1.5 rounded-xl bg-black/10 hover:bg-black/15 active:scale-95 text-[#191919] text-xs font-semibold transition"
+        >
+          처음부터
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== CHAT MESSAGES AREA ==================== -->
+    <main id="chat-area" class="flex-1 overflow-y-auto chat-scroll px-3.5 py-4 space-y-3">
+      <!-- Dynamic messages, dividers, evaluation cards, and completion cards will be injected here -->
+    </main>
+
+    <!-- ==================== STARTER CHIPS (INITIAL ONLY) ==================== -->
+    <div id="starter-chips" class="px-3.5 pb-2 pt-1 flex flex-wrap gap-1.5 shrink-0">
+      <button class="starter-chip px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-xs font-medium text-gray-800 shadow-sm border border-black/5 active:scale-95 transition">
+        안녕! 뭐해?
+      </button>
+      <button class="starter-chip px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-xs font-medium text-gray-800 shadow-sm border border-black/5 active:scale-95 transition">
+        오늘 학교 재밌었어?
+      </button>
+      <button class="starter-chip px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-xs font-medium text-gray-800 shadow-sm border border-black/5 active:scale-95 transition">
+        나 심심해!
+      </button>
+    </div>
+
+    <!-- ==================== BOTTOM INPUT BAR ==================== -->
+    <footer class="bg-white px-3 py-2.5 border-t border-gray-200 flex items-center gap-2 shrink-0">
+      <input
+        id="chat-input"
+        type="text"
+        autocomplete="off"
+        placeholder="민지에게 보낼 말을 입력하세요..."
+        class="flex-1 px-4 py-2.5 rounded-full bg-gray-100 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FEE500] focus:bg-white transition"
+      />
+      <button
+        id="send-btn"
+        aria-label="전송"
+        class="w-10 h-10 rounded-full bg-[#FEE500] hover:bg-[#F5DC00] disabled:bg-gray-200 disabled:text-gray-400 active:scale-95 text-[#191919] flex items-center justify-center shadow-sm transition shrink-0"
+      >
+        <svg class="w-5 h-5 translate-x-[1px]" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+        </svg>
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION & SCENARIO DEFINITIONS
+    // =========================================================================
+    const apiKey = ""; // Leave empty: runtime provides the Gemini API key automatically.
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+    const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+
+    const SCENARIOS = [
+      {
+        id: 1,
+        title: "허락 없는 친구 사진 공유",
+        hint: "체육 시간에 찍은 민수의 웃긴 사진을 허락 없이 단톡방에 몰래 올리자고 제안함"
+      },
+      {
+        id: 2,
+        title: "대화방에 없는 친구 험담",
+        hint: "대화방에 없는 지우가 모둠 활동 때 답답하고 별로였다며 뒷담화를 시작함"
+      },
+      {
+        id: 3,
+        title: "친구 개인정보 공유",
+        hint: "서연이 집 주소랑 전화번호를 알아냈다며 다른 반 친구들 단톡방에 알려주자고 함"
+      },
+      {
+        id: 4,
+        title: "확인되지 않은 소문 퍼뜨리기",
+        hint: "도윤이가 문구점에서 몰래 물건을 가져갔다는 확인 안 된 소문을 다 퍼뜨리자고 함"
+      },
+      {
+        id: 5,
+        title: "단톡방에서 특정 친구 따돌리기·무시하기",
+        hint: "하준이가 단톡방에 계속 말 거는데 우리 다 같이 읽고 답장하지 말자고(읽씹) 제안함"
+      },
+      {
+        id: 6,
+        title: "늦은 밤 메시지 도배 및 답장 재촉하기",
+        hint: "(밤 11시 반 상황) 왜 안 읽냐며 빨리 답장하라고 계속 메시지를 도배하며 재촉함"
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let state = {
+      nickname: "친구",
+      turnCount: 0,
+      completedCount: 0,
+      targetCount: 4,
+      usedScenarioIds: [],
+      activeScenarioId: null,
+      chatHistory: [], // Gemini API contents array
+      isLoading: false,
+      missionFinished: false
+    };
+
+    // =========================================================================
+    // 3. DOM ELEMENTS
+    // =========================================================================
+    const startScreen = document.getElementById("start-screen");
+    const nicknameInput = document.getElementById("nickname-input");
+    const startBtn = document.getElementById("start-btn");
+    const chatArea = document.getElementById("chat-area");
+    const chatInput = document.getElementById("chat-input");
+    const sendBtn = document.getElementById("send-btn");
+    const starterChipsContainer = document.getElementById("starter-chips");
+    const missionCountEl = document.getElementById("mission-count");
+    const missionTargetEl = document.getElementById("mission-target");
+    const restartBtn = document.getElementById("restart-btn");
+    const restartModal = document.getElementById("restart-modal");
+    const cancelRestartBtn = document.getElementById("cancel-restart-btn");
+    const confirmRestartBtn = document.getElementById("confirm-restart-btn");
+
+    // =========================================================================
+    // 4. HELPER UTILITIES
+    // =========================================================================
+    function getKoreanTime() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const period = hours >= 12 ? "오후" : "오전";
+      hours = hours % 12 || 12;
+      return `${period} ${hours}:${minutes}`;
+    }
+
+    function scrollToBottom() {
+      requestAnimationFrame(() => {
+        chatArea.scrollTop = chatArea.scrollHeight;
+      });
+    }
+
+    function escapeHtml(text) {
+      if (!text) return "";
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function updateProgressUI() {
+      missionCountEl.textContent = state.completedCount;
+      missionTargetEl.textContent = state.targetCount;
+    }
+
+    function setInputDisabled(disabled) {
+      state.isLoading = disabled;
+      chatInput.disabled = disabled;
+      sendBtn.disabled = disabled;
+      if (!disabled) {
+        chatInput.focus();
+      }
+    }
+
+    function getAvatarSVG() {
+      return `
+        <div class="w-9 h-9 rounded-2xl bg-pink-100 border border-white flex items-center justify-center shadow-sm shrink-0 overflow-hidden mt-0.5">
+          <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="18" fill="#FFE4E6"/>
+            <path d="M9 17C9 11.5 13 8 18 8C23 8 27 11.5 27 17V21C27 21 25 19 24 17C22 18.5 19 19 18 19C17 19 14 18.5 12 17C11 19 9 21 9 21V17Z" fill="#4A3728"/>
+            <circle cx="18" cy="19" r="7.5" fill="#FFDFC4"/>
+            <circle cx="15.2" cy="18.5" r="1.1" fill="#2D2D2D"/>
+            <circle cx="20.8" cy="18.5" r="1.1" fill="#2D2D2D"/>
+            <circle cx="13.5" cy="20.5" r="1.3" fill="#FDA4AF" opacity="0.7"/>
+            <circle cx="22.5" cy="20.5" r="1.3" fill="#FDA4AF" opacity="0.7"/>
+            <path d="M16 21.8C16.8 22.8 19.2 22.8 20 21.8" stroke="#2D2D2D" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. UI RENDERING FUNCTIONS
+    // =========================================================================
+    function renderDateDivider(text) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "flex justify-center my-3 animate-pop";
+      wrapper.innerHTML = `
+        <span class="px-3.5 py-1 rounded-full bg-black/15 text-white text-[11px] font-medium tracking-tight">
+          ${escapeHtml(text)}
+        </span>
+      `;
+      chatArea.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    function renderUserMessage(text) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "flex justify-end items-end gap-1.5 animate-pop";
+      wrapper.innerHTML = `
+        <span class="text-[10px] text-gray-600/80 mb-0.5 shrink-0">${getKoreanTime()}</span>
+        <div class="bubble-right max-w-[75%] px-3.5 py-2.5 text-[14px] text-[#191919] leading-snug break-words whitespace-pre-wrap">${escapeHtml(text)}</div>
+      `;
+      chatArea.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    function renderFriendMessage(text) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "flex items-start gap-2 animate-pop";
+      wrapper.innerHTML = `
+        ${getAvatarSVG()}
+        <div class="flex flex-col max-w-[78%]">
+          <span class="text-[11px] text-gray-700 font-medium mb-1 ml-0.5">단짝 친구 민지</span>
+          <div class="flex items-end gap-1.5">
+            <div class="bubble-left px-3.5 py-2.5 text-[14px] text-[#191919] leading-snug break-words whitespace-pre-wrap">${escapeHtml(text)}</div>
+            <span class="text-[10px] text-gray-600/80 mb-0.5 shrink-0">${getKoreanTime()}</span>
+          </div>
+        </div>
+      `;
+      chatArea.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    function showTypingIndicator() {
+      removeTypingIndicator();
+      const wrapper = document.createElement("div");
+      wrapper.id = "typing-indicator";
+      wrapper.className = "flex items-start gap-2 animate-pop";
+      wrapper.innerHTML = `
+        ${getAvatarSVG()}
+        <div class="flex flex-col">
+          <span class="text-[11px] text-gray-700 font-medium mb-1 ml-0.5">단짝 친구 민지</span>
+          <div class="bubble-left px-3.5 py-2.5 flex items-center gap-2">
+            <span class="text-xs text-gray-500 font-medium">민지가 입력 중</span>
+            <div class="flex items-center gap-1 pt-0.5">
+              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+              <span class="typing-dot w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+            </div>
+          </div>
+        </div>
+      `;
+      chatArea.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    function removeTypingIndicator() {
+      const existing = document.getElementById("typing-indicator");
+      if (existing) existing.remove();
+    }
+
+    function renderEvaluationCard(evaluation) {
+      const isPassed = evaluation.passed;
+      const borderColor = isPassed ? "border-emerald-400" : "border-amber-400";
+      const headerBg = isPassed ? "bg-emerald-50" : "bg-amber-50";
+      const badgeBg = isPassed ? "bg-emerald-500" : "bg-amber-500";
+      const titleColor = isPassed ? "text-emerald-800" : "text-amber-800";
+
+      const card = document.createElement("div");
+      card.className = `my-2 mx-1 bg-white rounded-2xl border-2 ${borderColor} shadow-md overflow-hidden animate-pop`;
+
+      let suggestionHtml = "";
+      if (!isPassed && evaluation.suggestion) {
+        suggestionHtml = `
+          <div class="mt-2.5 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/70">
+            <p class="text-[11px] font-bold text-amber-800 mb-1">💬 이렇게 말해 보면 어떨까요?</p>
+            <p class="text-xs text-gray-800 font-medium leading-relaxed">"${escapeHtml(evaluation.suggestion)}"</p>
+          </div>
+        `;
+      }
+
+      let skipButtonHtml = "";
+      if (!isPassed) {
+        skipButtonHtml = `
+          <div class="mt-3 flex justify-end">
+            <button class="skip-scenario-btn px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 text-[11px] font-semibold transition">
+              다음 상황으로 넘어가기 →
+            </button>
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="${headerBg} px-3.5 py-2 flex items-center justify-between border-b border-black/5">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm">💡</span>
+            <span class="text-xs font-bold ${titleColor}">예절 체크 · ${escapeHtml(evaluation.scenarioTitle || "온라인 예절")}</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full ${badgeBg} text-white text-[10px] font-bold">
+            ${escapeHtml(evaluation.verdict || (isPassed ? "예절 지킴!" : "다시 생각해 봐요!"))}
+          </span>
+        </div>
+        <div class="p-3.5">
+          <p class="text-xs text-gray-700 leading-relaxed">${escapeHtml(evaluation.reason)}</p>
+          ${suggestionHtml}
+          ${skipButtonHtml}
+        </div>
+      `;
+
+      const skipBtn = card.querySelector(".skip-scenario-btn");
+      if (skipBtn) {
+        skipBtn.addEventListener("click", () => {
+          skipBtn.disabled = true;
+          skipBtn.textContent = "다음 상황으로 이동 중...";
+          handleSkipScenario();
+        });
+      }
+
+      chatArea.appendChild(card);
+      scrollToBottom();
+    }
+
+    function renderCompletionCard(finalPraise, oneLineSummary) {
+      const remainingCount = SCENARIOS.length - state.usedScenarioIds.length;
+      const card = document.createElement("div");
+      card.className = "my-3 mx-1 bg-white rounded-3xl border-2 border-[#FEE500] shadow-lg overflow-hidden animate-pop";
+
+      const moreBtnHtml = remainingCount > 0 ? `
+        <button class="practice-more-btn w-full py-2.5 rounded-xl bg-[#FEE500] hover:bg-[#F5DC00] text-[#191919] text-xs font-bold shadow-sm transition">
+          남은 상황 더 연습하기 (${remainingCount}개 남음)
+        </button>
+      ` : "";
+
+      card.innerHTML = `
+        <div class="bg-gradient-to-r from-[#FEE500] to-amber-300 px-4 py-4 text-center">
+          <div class="text-3xl mb-1">🏆✨</div>
+          <h3 class="text-base font-bold text-[#191919]">온라인 예절 미션 완료!</h3>
+          <p class="text-xs text-[#3A1D1D]/80 font-medium mt-0.5">${escapeHtml(state.nickname)}님, 정말 멋지게 해냈어요!</p>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="flex justify-center gap-1 text-xl">
+            ${"⭐".repeat(Math.min(state.completedCount, 6))}
+          </div>
+          <p class="text-xs text-gray-700 leading-relaxed bg-gray-50 p-3 rounded-xl">
+            ${escapeHtml(finalPraise || "친구의 마음을 배려하면서도 바른 온라인 예절을 끝까지 잘 지켜주었어요!")}
+          </p>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center">
+            <p class="text-[11px] font-bold text-amber-800 mb-0.5">📌 오늘의 온라인 예절 한 줄 정리</p>
+            <p class="text-xs font-bold text-gray-900">"${escapeHtml(oneLineSummary || "화면 너머에도 소중한 친구가 있어요. 배려하고 존중하며 대화해요!")}"</p>
+          </div>
+          <div class="flex flex-col gap-2 pt-1">
+            ${moreBtnHtml}
+            <button class="restart-complete-btn w-full py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition">
+              처음부터 다시 하기
+            </button>
+          </div>
+        </div>
+      `;
+
+      const moreBtn = card.querySelector(".practice-more-btn");
+      if (moreBtn) {
+        moreBtn.addEventListener("click", () => {
+          moreBtn.disabled = true;
+          moreBtn.textContent = "새로운 상황 준비 중...";
+          handlePracticeMore();
+        });
+      }
+
+      const restartCompleteBtn = card.querySelector(".restart-complete-btn");
+      if (restartCompleteBtn) {
+        restartCompleteBtn.addEventListener("click", () => resetApp());
+      }
+
+      chatArea.appendChild(card);
+      scrollToBottom();
+    }
+
+    // =========================================================================
+    // 6. GEMINI API INTEGRATION (STRUCTURED JSON + EXPONENTIAL BACKOFF)
+    // =========================================================================
+    function buildSystemPrompt() {
+      const availableScenarios = SCENARIOS.filter(s => !state.usedScenarioIds.includes(s.id));
+      const availableListText = availableScenarios.length > 0
+        ? availableScenarios.map(s => `- ID ${s.id}: ${s.title} (${s.hint})`).join("\n")
+        : "없음 (모든 6개 상황을 완료함)";
+
+      return `당신은 초등학교 4학년 학생('${state.nickname}')의 온라인 대화 예절 연습을 돕는 역할극 AI입니다.
+당신은 같은 반 단짝 친구 '민지' 역할을 맡아 카카오톡처럼 자연스럽게 대화합니다.
+
+[절대 안전 규칙]
+1. 비속어, 욕설, 은어, 폭력적 위협, 심한 괴롭힘 표현은 절대 사용하지 마세요.
+2. 초등학교 4학년 일상에서 일어날 수 있는 가볍고 현실적인 수준으로만 예절 위반 상황을 제시하세요.
+3. 제3자 이름은 반드시 가상 이름(민수, 지우, 서연, 도윤, 하준, 유진)만 사용하세요.
+4. 민지의 말투는 친근한 초4 반말이며, 실제 카톡처럼 1~3문장으로 짧고 자연스럽게 말하세요.
+5. [💡 예절 체크] 평가(reason, suggestion, finalPraise, oneLineSummary)는 반드시 다정하고 명확한 선생님 말투(존댓말)로 작성하세요.
+
+[현재 진행 상태]
+- 학생 이름: ${state.nickname}
+- 현재 대화 턴: ${state.turnCount}
+- 완료한 예절 미션 수: ${state.completedCount} / 목표 ${state.targetCount}
+- 현재 진행 중인 예절 상황 ID: ${state.activeScenarioId ? state.activeScenarioId : "없음 (일반 대화 중)"}
+- 아직 사용하지 않은 예절 상황 목록:
+${availableListText}
+
+[대화 진행 규칙]
+1. 현재 진행 중인 예절 상황이 '없음'일 때:
+   - 첫 번째 턴(turnCount === 1)이고 학생이 평범한 인사를 건네면, 아직 예절 위반 상황을 꺼내지 말고 다정하게 일반 대화로 답장하세요 (evaluation: null, nextScenarioMessage: null).
+   - 단, 학생이 첫 턴부터 "예절 연습 시작하자"처럼 바로 시작을 원하거나, turnCount >= 2가 되면 사용하지 않은 목록 중 1개를 골라 자연스럽게 예절 위반 상황을 제시하세요. 이때 sceneTransition(예: "잠시 뒤, 민지에게 카톡이 왔어요!"), nextScenarioMessage(민지가 예절에 어긋나는 제안을 하는 카톡), nextScenarioId(선택한 ID)를 채워주세요.
+2. 현재 진행 중인 예절 상황이 있을 때(activeScenarioId가 숫자일 때):
+   - 학생의 답장을 평가하여 evaluation 객체를 반드시 채우세요.
+   - PASS 조건(passed: true, verdict: "예절 지킴!"): 예절에 어긋나는 행동을 분명하게 거절·제지하고, 상대방을 심하게 비난하거나 거친 말 없이 존중·배려하는 표현을 사용했을 때.
+     * friendReply: 민지가 자연스럽게 수긍하며 고마워하는 반응 ("아, 맞네! 내가 생각을 못 했다. 고마워!")
+     * 완료한 미션 수가 목표(${state.targetCount})에 도달하면(즉, 이번 통과로 completedCount + 1 >= ${state.targetCount}가 되면): isMissionComplete를 true로 설정하고 finalPraise와 oneLineSummary를 작성하세요. nextScenarioMessage는 null로 두세요.
+     * 아직 목표 미션 수에 도달하지 않았고 남은 상황이 있다면: sceneTransition(예: "다음 날 오후, 다시 카톡이 왔어요!"), nextScenarioMessage(사용하지 않은 다음 상황 제시), nextScenarioId를 채워 자연스럽게 이어가세요.
+   - RETRY 조건(passed: false, verdict: "아쉬워요, 다시 생각해 봐요!"): 나쁜 행동에 동조하거나, 대충 넘어가거나, 거절하더라도 무례하거나 공격적인 말을 썼을 때.
+     * friendReply: 민지가 공격하지 않고 부드럽게 멈칫하는 짧은 반응 ("음... 정말 그래야 할까? 잠깐만 다시 생각해 볼래?")
+     * evaluation.reason: 왜 아쉬운지 초4 눈높이 존댓말로 친절히 설명.
+     * evaluation.suggestion: 바로 따라 쓸 수 있는 구체적인 추천 표현 1문장.
+     * sceneTransition, nextScenarioMessage, nextScenarioId는 모두 null로 두고 학생이 다시 답장할 기회를 주세요.
+
+반드시 지정된 JSON 스키마 형식으로만 응답하세요.`;
+    }
+
+    const RESPONSE_SCHEMA = {
+      type: "OBJECT",
+      properties: {
+        friendReply: { type: "STRING" },
+        evaluation: {
+          type: "OBJECT",
+          nullable: true,
+          properties: {
+            passed: { type: "BOOLEAN" },
+            verdict: { type: "STRING" },
+            reason: { type: "STRING" },
+            suggestion: { type: "STRING" },
+            scenarioTitle: { type: "STRING" }
+          },
+          required: ["passed", "verdict", "reason", "suggestion", "scenarioTitle"]
+        },
+        sceneTransition: { type: "STRING", nullable: true },
+        nextScenarioMessage: { type: "STRING", nullable: true },
+        nextScenarioId: { type: "INTEGER", nullable: true },
+        isMissionComplete: { type: "BOOLEAN" },
+        finalPraise: { type: "STRING", nullable: true },
+        oneLineSummary: { type: "STRING", nullable: true }
+      },
+      required: ["friendReply", "isMissionComplete"]
+    };
+
+    async function callGeminiWithBackoff(payload, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const data = await response.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) {
+            throw new Error("Empty model response");
+          }
+          return JSON.parse(rawText);
+        } catch (err) {
+          if (attempt === maxRetries) {
+            throw err;
+          }
+          await new Promise(resolve => setTimeout(resolve, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. CORE CHAT FLOW HANDLERS
+    // =========================================================================
+    async function sendUserMessage(text, isSystemTrigger = false) {
+      const trimmed = text.trim();
+      if (!trimmed || state.isLoading) return;
+
+      // Hide starter chips after first message
+      if (starterChipsContainer) {
+        starterChipsContainer.classList.add("hidden");
+      }
+
+      if (!isSystemTrigger) {
+        renderUserMessage(trimmed);
+        chatInput.value = "";
+        state.turnCount += 1;
+      }
+
+      state.chatHistory.push({
+        role: "user",
+        parts: [{ text: trimmed }]
+      });
+
+      setInputDisabled(true);
+      showTypingIndicator();
+
+      try {
+        const payload = {
+          contents: state.chatHistory,
+          systemInstruction: {
+            parts: [{ text: buildSystemPrompt() }]
+          },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: RESPONSE_SCHEMA,
+            temperature: 0.7
+          }
+        };
+
+        const aiData = await callGeminiWithBackoff(payload);
+        removeTypingIndicator();
+
+        // Save model response in history as readable text summary for context continuity
+        const historySummary = [
+          aiData.friendReply,
+          aiData.nextScenarioMessage ? `[다음 상황 제시] ${aiData.nextScenarioMessage}` : ""
+        ].filter(Boolean).join("\n");
+
+        state.chatHistory.push({
+          role: "model",
+          parts: [{ text: historySummary }]
+        });
+
+        // 1. Render friend's immediate reply
+        if (aiData.friendReply) {
+          renderFriendMessage(aiData.friendReply);
+        }
+
+        // 2. Render evaluation card if present
+        if (aiData.evaluation) {
+          renderEvaluationCard(aiData.evaluation);
+          if (aiData.evaluation.passed) {
+            state.completedCount += 1;
+            state.activeScenarioId = null;
+            updateProgressUI();
+          }
+        }
+
+        // 3. Check mission completion
+        if (aiData.isMissionComplete || state.completedCount >= state.targetCount) {
+          state.missionFinished = true;
+          state.activeScenarioId = null;
+          setTimeout(() => {
+            renderCompletionCard(aiData.finalPraise, aiData.oneLineSummary);
+          }, 500);
+          setInputDisabled(false);
+          return;
+        }
+
+        // 4. Render next scenario with natural pacing delay
+        if (aiData.nextScenarioMessage && aiData.nextScenarioId) {
+          if (!state.usedScenarioIds.includes(aiData.nextScenarioId)) {
+            state.usedScenarioIds.push(aiData.nextScenarioId);
+          }
+          state.activeScenarioId = aiData.nextScenarioId;
+
+          setTimeout(() => {
+            if (aiData.sceneTransition) {
+              renderDateDivider(aiData.sceneTransition);
+            }
+            renderFriendMessage(aiData.nextScenarioMessage);
+            setInputDisabled(false);
+          }, 700);
+        } else {
+          setInputDisabled(false);
+        }
+
+      } catch (error) {
+        removeTypingIndicator();
+        renderFriendMessage("앗, 잠깐 인터넷 연결이 흔들렸나 봐! 방금 한 말 한 번만 다시 보내줄래? 😅");
+        // Rollback last user turn in history so retry stays clean
+        state.chatHistory.pop();
+        setInputDisabled(false);
+      }
+    }
+
+    function handleSkipScenario() {
+      state.activeScenarioId = null;
+      sendUserMessage("(시스템 안내: 학생이 현재 상황을 건너뛰고 다음 예절 상황으로 넘어가길 원합니다. evaluation은 null로 두고, 사용하지 않은 새로운 예절 상황을 sceneTransition과 nextScenarioMessage로 바로 제시해 주세요.)", true);
+    }
+
+    function handlePracticeMore() {
+      state.targetCount = SCENARIOS.length;
+      state.missionFinished = false;
+      updateProgressUI();
+      sendUserMessage("(시스템 안내: 학생이 남은 예절 상황을 더 연습하고 싶어 합니다. 반갑게 인사하고 사용하지 않은 새로운 예절 상황을 sceneTransition과 nextScenarioMessage로 제시해 주세요.)", true);
+    }
+
+    function resetApp() {
+      state = {
+        nickname: state.nickname,
+        turnCount: 0,
+        completedCount: 0,
+        targetCount: 4,
+        usedScenarioIds: [],
+        activeScenarioId: null,
+        chatHistory: [],
+        isLoading: false,
+        missionFinished: false
+      };
+
+      chatArea.innerHTML = "";
+      updateProgressUI();
+      starterChipsContainer.classList.remove("hidden");
+      restartModal.classList.add("hidden");
+      setInputDisabled(false);
+
+      renderDateDivider("오늘 · 온라인 예절 연습 시작!");
+      renderFriendMessage(`안녕 ${state.nickname}! 나 민지야 😊 오늘 학교 끝나고 뭐 해?`);
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS
+    // =========================================================================
+    startBtn.addEventListener("click", () => {
+      const enteredName = nicknameInput.value.trim();
+      state.nickname = enteredName || "친구";
+      startScreen.classList.add("opacity-0", "pointer-events-none");
+      setTimeout(() => {
+        startScreen.classList.add("hidden");
+      }, 300);
+      resetApp();
+    });
+
+    nicknameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        startBtn.click();
+      }
+    });
+
+    sendBtn.addEventListener("click", () => {
+      sendUserMessage(chatInput.value);
+    });
+
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        sendUserMessage(chatInput.value);
+      }
+    });
+
+    document.querySelectorAll(".starter-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        sendUserMessage(chip.textContent.trim());
+      });
+    });
+
+    restartBtn.addEventListener("click", () => {
+      restartModal.classList.remove("hidden");
+    });
+
+    cancelRestartBtn.addEventListener("click", () => {
+      restartModal.classList.add("hidden");
+    });
+
+    confirmRestartBtn.addEventListener("click", () => {
+      resetApp();
+    });
+  </script>
+</body>
+</html>
